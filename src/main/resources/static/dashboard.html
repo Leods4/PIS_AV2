@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend de Testes - Gestão de Horas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilo para a fonte Inter */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Um pequeno spinner para o feedback de carregamento */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #09f;
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-4xl">
+        
+        <div id="test-section">
+            <div class="bg-white p-8 rounded-xl shadow-2xl w-full">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-800">Painel de Testes da API</h1>
+                        <p class="text-gray-600">Logado como: <strong id="user-email" class="text-blue-600"></strong></p>
+                    </div>
+                    <button id="logout-button" class="px-6 py-2 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700 transition-all duration-300 shadow-md">
+                        Sair
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <h3 class="col-span-full text-lg font-semibold text-gray-700 border-b pb-2">Testar Endpoints (GET Protegidos)</h3>
+                    <button data-endpoint="/aluno" class="api-test-button p-3 bg-green-500 text-white rounded-lg shadow hover:bg-green-600">
+                        GET /aluno
+                    </button>
+                    <button data-endpoint="/atividade" class="api-test-button p-3 bg-green-500 text-white rounded-lg shadow hover:bg-green-600">
+                        GET /atividade
+                    </button>
+                    <button data-endpoint="/categoria" class="api-test-button p-3 bg-green-500 text-white rounded-lg shadow hover:bg-green-600">
+                        GET /categoria
+                    </button>
+                    <button data-endpoint="/coordenador" class="api-test-button p-3 bg-green-500 text-white rounded-lg shadow hover:bg-green-600">
+                        GET /coordenador
+                    </button>
+                     <button data-endpoint="/inscricao" class="api-test-button p-3 bg-green-500 text-white rounded-lg shadow hover:bg-green-600">
+                        GET /inscricao
+                    </button>
+                     <button data-endpoint="/documento" class="api-test-button p-3 bg-green-500 text-white rounded-lg shadow hover:bg-green-600">
+                        GET /documento
+                    </button>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Resposta da API</h3>
+                    <div id="api-response-container" class="relative">
+                        <div id="loading-spinner" class="hidden absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center rounded-lg">
+                            <div class="spinner"></div>
+                        </div>
+                        <pre id="api-response" class="bg-gray-900 text-green-300 p-6 rounded-lg shadow-inner overflow-x-auto min-h-[200px] text-sm leading-relaxed">
+// Clique em um botão acima para testar um endpoint...
+                        </pre>
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Token JWT (Debug)</h3>
+                    <textarea id="jwt-token-display" rows="4" class="w-full p-3 text-xs bg-gray-100 border border-gray-300 rounded-lg text-gray-700 break-all" readonly></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- CONFIGURAÇÃO ---
+        const API_BASE_URL = 'http://localhost:8080';
+        // --- FIM DA CONFIGURAÇÃO ---
+
+        // Referências aos elementos do DOM
+        const userEmailDisplay = document.getElementById('user-email');
+        const logoutButton = document.getElementById('logout-button');
+        const apiResponse = document.getElementById('api-response');
+        const apiResponseContainer = document.getElementById('api-response-container');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const jwtTokenDisplay = document.getElementById('jwt-token-display');
+        const testButtons = document.querySelectorAll('.api-test-button');
+
+
+        /**
+         * Inicializa a aplicação.
+         * Verifica se há um token. Se não houver, redireciona para o login.
+         */
+        function init() {
+            // Verifica se já existe um token salvo
+            const token = localStorage.getItem('jwtToken');
+            const email = localStorage.getItem('userEmail');
+
+            // **MUDANÇA PRINCIPAL: "AUTH GUARD"**
+            if (!token || !email) {
+                // Se não houver token, redireciona para a página de login
+                alert('Você precisa estar logado para acessar esta página.');
+                window.location.href = 'login.html';
+                return; // Para a execução do script aqui
+            }
+            
+            // Se o token existe, configura a página
+            showTestSection(email, token);
+
+            // Adiciona listeners aos eventos
+            logoutButton.addEventListener('click', handleLogout);
+            testButtons.forEach(button => {
+                button.addEventListener('click', () => handleApiTest(button.dataset.endpoint));
+            });
+        }
+        
+        /**
+         * Configura a tela de testes com os dados do usuário.
+         * (Esta função não esconde/mostra divs, apenas preenche os dados)
+         */
+        function showTestSection(email, token) {
+            userEmailDisplay.textContent = email;
+            jwtTokenDisplay.value = token;
+            apiResponse.textContent = '// Pronto para testar. Clique em um botão acima.';
+            apiResponse.classList.remove('text-red-400');
+            apiResponse.classList.add('text-green-300');
+        }
+
+        /**
+         * Lida com o clique no botão de logout.
+         */
+        function handleLogout() {
+            // Limpa o localStorage
+            localStorage.removeItem('jwtToken');
+            localStorage.removeItem('userEmail');
+            
+            // **MUDANÇA PRINCIPAL:** Volta para a tela de login
+            window.location.href = 'login.html';
+        }
+
+        /**
+         * Lida com o clique em um botão de teste de API.
+         */
+        async function handleApiTest(endpoint) {
+            const token = localStorage.getItem('jwtToken');
+
+            if (!token) {
+                alert('Token não encontrado. Faça login novamente.');
+                handleLogout(); // Redireciona para o login
+                return;
+            }
+
+            loadingSpinner.classList.remove('hidden');
+            apiResponse.textContent = `// Chamando ${API_BASE_URL}${endpoint}...`;
+            apiResponse.classList.remove('text-red-400');
+            apiResponse.classList.add('text-green-300');
+
+            try {
+                const response = await fetch(API_BASE_URL + endpoint, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    apiResponse.classList.add('text-red-400');
+                    apiResponse.classList.remove('text-green-300');
+                    apiResponse.textContent = `Erro ${response.status}:\n\n${JSON.stringify(data, null, 2)}`;
+                } else {
+                    apiResponse.classList.remove('text-red-400');
+                    apiResponse.classList.add('text-green-300');
+                    apiResponse.textContent = JSON.stringify(data, null, 2);
+                }
+
+            } catch (error) {
+                console.error(`Erro ao chamar ${endpoint}:`, error);
+                apiResponse.classList.add('text-red-400');
+                apiResponse.classList.remove('text-green-300');
+                apiResponse.textContent = `Erro de rede ou CORS.\nVerifique se a API está rodando em ${API_BASE_URL} e se o CORS está configurado corretamente no backend.\n\n${error.message}`;
+            } finally {
+                loadingSpinner.classList.add('hidden');
+            }
+        }
+
+        // Inicia a aplicação quando o DOM estiver pronto
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

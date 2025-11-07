@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Gestão de Horas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilo para a fonte Inter */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-4xl">
+        
+        <div id="login-section" class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md mx-auto">
+            <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">Login - API Gestão de Horas</h1>
+            <form id="login-form">
+                <div class="mb-4">
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email (ou CPF/Login)</label>
+                    <input type="text" id="email" class="w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="aluno@email.com" required>
+                </div>
+                <div class="mb-6">
+                    <label for="senha" class="block text-sm font-medium text-gray-700 mb-1">Senha</label>
+                    <input type="password" id="senha" class="w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="w-full p-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-all duration-300 shadow-md">
+                    Entrar
+                </button>
+            </form>
+            <div id="login-error" class="text-red-600 text-center mt-4 font-medium"></div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO ---
+        const API_BASE_URL = 'http://localhost:8080';
+        const LOGIN_ENDPOINT = '/auth/login';
+        // --- FIM DA CONFIGURAÇÃO ---
+
+        // Referências aos elementos do DOM
+        const loginForm = document.getElementById('login-form');
+        const loginError = document.getElementById('login-error');
+
+        /**
+         * Inicializa a página de login.
+         */
+        function init() {
+            // Se o usuário já tiver um token, talvez ele queira ir direto para o dashboard
+            // Mas, como ele está na página de login, vamos apenas esperar ele logar.
+            loginForm.addEventListener('submit', handleLogin);
+        }
+
+        /**
+         * Lida com a submissão do formulário de login.
+         */
+        async function handleLogin(event) {
+            event.preventDefault();
+            loginError.textContent = '';
+            
+            const email = document.getElementById('email').value;
+            const senha = document.getElementById('senha').value;
+
+            const loginDTO = {
+                email: email, // ou 'username', 'login', 'cpf', etc.
+                senha: senha  // ou 'password'
+            };
+
+            try {
+                const response = await fetch(API_BASE_URL + LOGIN_ENDPOINT, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(loginDTO)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Credenciais inválidas');
+                }
+
+                const token = data.token;
+
+                if (!token) {
+                     throw new Error('Token não recebido do servidor.');
+                }
+
+                // **MUDANÇA PRINCIPAL:** Salva os dados e REDIRECIONA
+                localStorage.setItem('jwtToken', token);
+                localStorage.setItem('userEmail', email);
+
+                // Redireciona para a página de dashboard (ou o nome que você der a ela)
+                window.location.href = 'dashboard.html'; 
+
+            } catch (error) {
+                console.error('Erro no login:', error);
+                loginError.textContent = `Erro: ${error.message}. Verifique o console (F12) e se o backend está rodando.`;
+            }
+        }
+
+        // Inicia a aplicação quando o DOM estiver pronto
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
