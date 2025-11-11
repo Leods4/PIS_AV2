@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Testes AV2 - Completo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1); width: 24px; height: 24px;
+            border-radius: 50%; border-left-color: #09f;
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        /* Oculta o spinner por padrão */
+        .spinner.hidden { display: none; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-6">
+
+    <div class="w-full max-w-6xl mx-auto">
+        <div class="bg-white p-6 rounded-xl shadow-2xl w-full mb-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">Painel de Testes Completo AV2</h1>
+                    <p class="text-gray-600">Logado como: <strong id="user-email" class="text-blue-600">...</strong></p>
+                </div>
+                <button id="logout-button" class="px-6 py-2 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700 shadow-md">
+                    Sair
+                </button>
+            </div>
+            <div class="mt-4">
+                <h3 class="text-sm font-semibold text-gray-700 mb-1">Token JWT Ativo:</h3>
+                <textarea id="jwt-token-display" rows="3" class="w-full p-2 text-xs bg-gray-100 border rounded-lg text-gray-700 break-all" readonly></textarea>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="flex flex-col gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-2xl">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Testes: Tarefas de Aluno (ROLE_ALUNO)</h2>
+                    
+                    <form id="form-post-inscricao" class="mb-4">
+                        <h3 class="font-semibold text-lg mb-2">1. POST /inscricao</h3>
+                        <div class="grid grid-cols-2 gap-4 mb-2">
+                            <input type="number" id="insc-alunoId" placeholder="alunoId" class="p-2 border rounded" required>
+                            <input type="number" id="insc-atividadeId" placeholder="atividadeId" class="p-2 border rounded" required>
+                        </div>
+                        <button type="submit" class="w-full p-2 bg-blue-500 text-white rounded hover:bg-blue-600">Testar POST /inscricao</button>
+                    </form>
+
+                    <form id="form-post-documento">
+                        <h3 class="font-semibold text-lg mb-2">2. POST /documento</h3>
+                        <div class="grid grid-cols-2 gap-4 mb-2">
+                            <input type="number" id="doc-alunoId" placeholder="alunoId" class="p-2 border rounded" required>
+                            <input type="number" id="doc-atividadeId" placeholder="atividadeId" class="p-2 border rounded" required>
+                            <input type="text" id="doc-nomeArquivo" placeholder="nomeArquivo (ex: cert.pdf)" class="p-2 border rounded" required>
+                            <input type="text" id="doc-caminho" placeholder="caminho (ex: /docs/cert.pdf)" class="p-2 border rounded" required>
+                        </div>
+                        <button type="submit" class="w-full p-2 bg-blue-500 text-white rounded hover:bg-blue-600">Testar POST /documento</button>
+                    </form>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-2xl">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Testes: Tarefas de Coordenador (ROLE_COORDENADOR)</h2>
+                    
+                    <form id="form-put-inscricao" class="mb-4">
+                        <h3 class="font-semibold text-lg mb-2">3. PUT /inscricao/{id}</h3>
+                        <div class="grid grid-cols-2 gap-4 mb-2">
+                            <input type="number" id="put-inscId" placeholder="inscricaoId" class="p-2 border rounded" required>
+                            <select id="put-insc-status" class="p-2 border rounded" required>
+                                <option value="APROVADO">APROVADO</option>
+                                <option value="REPROVADO">REPROVADO</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full p-2 bg-purple-500 text-white rounded hover:bg-purple-600">Testar PUT /inscricao</button>
+                    </form>
+                    
+                    <form id="form-put-documento">
+                        <h3 class="font-semibold text-lg mb-2">4. PUT /documento/{id}</h3>
+                         <div class="grid grid-cols-2 gap-4 mb-2">
+                            <input type="number" id="put-docId" placeholder="documentoId" class="p-2 border rounded" required>
+                            <select id="put-doc-status" class_T="p-2 border rounded" required>
+                                <option value="APROVADO">APROVADO</option>
+                                <option value="REPROVADO">REPROVADO</option>
+                            </select>
+                        </div>
+                        <input type="text" id="put-doc-obs" placeholder="Observação (opcional)" class="w-full p-2 border rounded mb-2">
+                        <button type="submit" class="w-full p-2 bg-purple-500 text-white rounded hover:bg-purple-600">Testar PUT /documento</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-2xl">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Testes: Leitura de Dados (GET)</h2>
+                    <p class="text-sm text-gray-600 mb-4">Use os IDs retornados aqui nos formulários ao lado.</p>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <button data-endpoint="/aluno" class="api-test-get p-3 bg-green-500 text-white rounded shadow hover:bg-green-600">GET /aluno</button>
+                        <button data-endpoint="/atividade" class="api-test-get p-3 bg-green-500 text-white rounded shadow hover:bg-green-600">GET /atividade</button>
+                        <button data-endpoint="/categoria" class="api-test-get p-3 bg-green-500 text-white rounded shadow hover:bg-green-600">GET /categoria</button>
+                        <button data-endpoint="/coordenador" class="api-test-get p-3 bg-green-500 text-white rounded shadow hover:bg-green-600">GET /coordenador</button>
+                        <button data-endpoint="/inscricao" class="api-test-get p-3 bg-green-500 text-white rounded shadow hover:bg-green-600">GET /inscricao</button>
+                        <button data-endpoint="/documento" class="api-test-get p-3 bg-green-500 text-white rounded shadow hover:bg-green-600">GET /documento</button>
+                    </div>
+                </div>
+
+                <div class="bg-gray-900 p-6 rounded-xl shadow-2xl flex-grow">
+                    <div class="flex justify-between items-center mb-2">
+                        <h2 class="text-2xl font-bold text-gray-100">Resposta da API</h2>
+                        <div id="loading-spinner" class="spinner hidden"></div>
+                    </div>
+                    <pre id="api-response" class="text-green-300 overflow-x-auto text-sm min-h-[300px]">
+// A resposta (Sucesso ou Erro) da sua API aparecerá aqui.
+// 1. Logue como Aluno e tente 'POST /inscricao' (deve dar 201).
+// 2. Logue como Aluno e tente 'PUT /inscricao/{id}' (deve dar 403 Forbidden).
+// 3. Logue como Coordenador e tente 'PUT /inscricao/{id}' (deve dar 204).
+                    </pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO ---
+        const API_BASE_URL = 'http://localhost:8080';
+        // --- FIM DA CONFIGURAÇÃO ---
+
+        // Referências Globais
+        const userEmailDisplay = document.getElementById('user-email');
+        const jwtTokenDisplay = document.getElementById('jwt-token-display');
+        const apiResponse = document.getElementById('api-response');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        let currentToken = null;
+
+        /**
+         * Decodifica um token JWT (apenas para fins visuais, sem validar assinatura)
+         */
+        function parseJwt(token) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+                }).join(''));
+                return JSON.parse(jsonPayload);
+            } catch (e) {
+                console.error("Erro ao decodificar JWT:", e);
+                return null;
+            }
+        }
+
+        /**
+         * Inicializa a aplicação (Auth Guard)
+         */
+        function init() {
+            currentToken = localStorage.getItem('jwtToken');
+            const email = localStorage.getItem('userEmail');
+
+            if (!currentToken || !email) {
+                alert('Você precisa estar logado para acessar esta página.');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // Preenche os dados do usuário
+            userEmailDisplay.textContent = email;
+            jwtTokenDisplay.value = currentToken;
+
+            
+            // Listeners
+            document.getElementById('logout-button').addEventListener('click', handleLogout);
+
+            // Listeners GET
+            document.querySelectorAll('.api-test-get').forEach(button => {
+                button.addEventListener('click', () => {
+                    const endpoint = button.dataset.endpoint;
+                    handleApiCall('GET', endpoint);
+                });
+            });
+
+            // Listeners POST (Aluno)
+            document.getElementById('form-post-inscricao').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const body = {
+                    alunoId: document.getElementById('insc-alunoId').value,
+                    atividadeId: document.getElementById('insc-atividadeId').value
+                };
+                handleApiCall('POST', '/inscricao', body);
+            });
+
+            document.getElementById('form-post-documento').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const body = {
+                    alunoId: document.getElementById('doc-alunoId').value,
+                    atividadeId: document.getElementById('doc-atividadeId').value,
+                    nomeArquivo: document.getElementById('doc-nomeArquivo').value,
+                    caminho: document.getElementById('doc-caminho').value
+                };
+                handleApiCall('POST', '/documento', body);
+            });
+
+            // Listeners PUT (Coordenador)
+            document.getElementById('form-put-inscricao').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('put-inscId').value;
+                const body = {
+                    status: document.getElementById('put-insc-status').value
+                };
+                handleApiCall('PUT', `/inscricao/${id}`, body);
+            });
+
+            document.getElementById('form-put-documento').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('put-docId').value;
+                const body = {
+                    status: document.getElementById('put-doc-status').value,
+                    observacao: document.getElementById('put-doc-obs').value
+                };
+                handleApiCall('PUT', `/documento/${id}`, body);
+            });
+        }
+
+        /**
+         * Logout
+         */
+        function handleLogout() {
+            localStorage.removeItem('jwtToken');
+            localStorage.removeItem('userEmail');
+            window.location.href = 'login.html';
+        }
+
+        /**
+         * Função unificada para chamadas de API
+         */
+        async function handleApiCall(method, endpoint, body = null) {
+            if (!currentToken) {
+                handleLogout();
+                return;
+            }
+
+            loadingSpinner.classList.remove('hidden');
+            apiResponse.textContent = `// [${method}] Chamando ${API_BASE_URL}${endpoint}...`;
+            apiResponse.classList.remove('text-red-400');
+            apiResponse.classList.add('text-green-300');
+
+            const options = {
+                method: method,
+                headers: {
+                    'Authorization': 'Bearer ' + currentToken,
+                    'Content-Type': 'application/json'
+                }
+            };
+
+            if (body) {
+                options.body = JSON.stringify(body);
+            }
+
+            try {
+                const response = await fetch(API_BASE_URL + endpoint, options);
+
+                // Tratamento para 204 No Content (PUT/DELETE)
+                if (response.status === 204) {
+                    apiResponse.textContent = `Sucesso! (HTTP 204 No Content)\n\nEndpoint: [${method}] ${endpoint}\nCorpo: ${JSON.stringify(body, null, 2)}`;
+                    return;
+                }
+
+                const data = await response.json();
+
+                // Trata Erros (401, 403, 404, 400)
+                if (!response.ok) {
+                    apiResponse.classList.add('text-red-400');
+                    apiResponse.classList.remove('text-green-300');
+                    apiResponse.textContent = `Erro ${response.status} (${data.error || 'Erro'}) - Teste de Autorização ou Exception Handler.\n\nEndpoint: [${method}] ${endpoint}\n\n${JSON.stringify(data, null, 2)}`;
+                } else {
+                    // Sucesso (200 OK, 201 Created)
+                    apiResponse.classList.remove('text-red-400');
+                    apiResponse.classList.add('text-green-300');
+                    apiResponse.textContent = `Sucesso! (HTTP ${response.status})\n\n${JSON.stringify(data, null, 2)}`;
+                }
+
+            } catch (error) {
+                console.error(`Erro ao chamar ${endpoint}:`, error);
+                apiResponse.classList.add('text-red-400');
+                apiResponse.classList.remove('text-green-300');
+                apiResponse.textContent = `Erro de Rede ou CORS.\nVerifique o console (F12) e se a API está rodando.\n\n${error.message}`;
+            } finally {
+                loadingSpinner.classList.add('hidden');
+            }
+        }
+
+        // Inicia a aplicação
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

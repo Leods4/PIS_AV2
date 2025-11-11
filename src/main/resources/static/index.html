@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Carregando...</title>
+
+    <script>
+        // Pega o token salvo no navegador
+        const token = localStorage.getItem('jwtToken');
+
+        // Verifica se o token existe e não está vazio
+        if (token) {
+            // Se o usuário já está logado, vá para o painel principal
+            window.location.replace('dashboard.html');
+        } else {
+            // Se não há token, vá para a página de login
+            window.location.replace('login.html');
+        }
+    </script>
+</head>
+<body>
+    <p style="font-family: sans-serif; text-align: center; padding-top: 50px;">
+        Redirecionando...
+    </p>
+</body>
+</html>
