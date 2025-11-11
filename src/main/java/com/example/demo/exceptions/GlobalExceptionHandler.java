@@ -81,4 +81,14 @@ public class GlobalExceptionHandler {
     
     // NOTA: Futuramente, pode-se adicionar um handler para
     // MethodArgumentNotValidException, que captura erros de validação (@Valid) dos DTOs.
+
+    @ExceptionHandler(DuplicateDataException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateDataException(DuplicateDataException ex, WebRequest request) {
+        ErrorResponse errorResponse = new ErrorResponse(
+            HttpStatus.CONFLICT.value(),
+            HttpStatus.CONFLICT.getReasonPhrase(),
+            ex.getMessage()
+        );
+        return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
+    }
 }

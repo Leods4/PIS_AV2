@@ -1,10 +1,13 @@
-package com.example.demo.config; // Pacote de configuração
+package com.example.demo.config;
+
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -15,18 +18,23 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import com.example.demo.security.JwtAuthorizationFilter; 
+import com.example.demo.security.JwtAuthorizationFilter;
+
+import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     @Autowired
-    private UserDetailsService userDetailsService; 
+    private UserDetailsService userDetailsService;
 
     @Autowired
-    private JwtAuthorizationFilter jwtAuthorizationFilter; 
+    private JwtAuthorizationFilter jwtAuthorizationFilter;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -40,42 +48,49 @@ public class SecurityConfig {
         return authBuilder.build();
     }
 
+    // ✅ NOVO: Configuração de CORS recomendada no Spring Security 6
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(List.of(
+                "http://127.0.0.1:5500",
+                "http://localhost:5500"
+        ));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("*"));
+        config.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        
+
         http
+            .cors(Customizer.withDefaults()) // ✅ Forma correta no SS6
             .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            
-            .authorizeHttpRequests(authorize -> authorize
-                
-                // 3a. Libera os endpoints públicos
-                
-                // --- MUDANÇA AQUI ---
-                // Libera o index, a página de login, e o dashboard
-                .requestMatchers(HttpMethod.GET, 
-                    "/",              // Permite o /
-                    "/index.html",    // Permite o index.html
-                    "/login.html",    // Permite a página de login
-                    "/dashboard.html" // Permite a página principal
-                ).permitAll()
-                // --- FIM DA MUDANÇA ---
-                
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+            .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) -> {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType("application/json");
+                response.getWriter().write("{\"error\": \"Credenciais inválidas\"}");
+            }))
+
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers("/", "/index.html", "/login.html", "/dashboard.html").permitAll()
                 .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
-                .requestMatchers("/h2-console/**").permitAll() 
-                
-                // 3b. Regras de autorização da AV2
+                .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/inscricao").hasRole("ALUNO")
                 .requestMatchers(HttpMethod.POST, "/documento").hasRole("ALUNO")
-                
                 .requestMatchers(HttpMethod.PUT, "/inscricao/**").hasRole("COORDENADOR")
                 .requestMatchers(HttpMethod.PUT, "/documento/**").hasRole("COORDENADOR")
-                
-                // 3d. Trava todos os outros endpoints
                 .anyRequest().authenticated()
             )
-            
+
             .addFilterBefore(jwtAuthorizationFilter, UsernamePasswordAuthenticationFilter.class)
             .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.disable()));
 

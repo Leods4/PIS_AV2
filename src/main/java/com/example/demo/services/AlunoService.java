@@ -29,11 +29,11 @@ public class AlunoService {
     @Transactional
     public AlunoResponseDTO create(AlunoCreateDTO alunoDTO) {
         // Regra da AV1: evitar cadastrar CPF duplicado
-        if (alunoRepository.findByCpf(alunoDTO.getCpf()).isPresent()) {
-            
-            // --- MUDANÇA (AV2 REQUISITO): Lança 409 Conflict ---
-            throw new DuplicateDataException("CPF já cadastrado!"); // <-- 2. USAR A NOVA EXCEÇÃO
+
+        if (alunoRepository.existsByCpf(alunoDTO.getCpf())) {
+        throw new DuplicateDataException("CPF já cadastrado!");
         }
+
 
         // --- MUDANÇA: Mapear DTO para Entidade ---
         Aluno novoAluno = new Aluno();

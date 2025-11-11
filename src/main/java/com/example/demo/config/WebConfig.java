@@ -16,7 +16,13 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(@NonNull CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins("http://localhost:3000")
+                .allowedOrigins
+                (
+                "http://localhost:3000", // se react
+                "http://127.0.0.1:5500", // se usar live server
+                "http://localhost:5500"  // caso outra forma
+                )
+
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "TRACE", "CONNECT")
                 .allowedHeaders("*")
                 .allowCredentials(true);

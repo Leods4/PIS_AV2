@@ -16,4 +16,8 @@ public interface AlunoRepository extends JpaRepository<Aluno, Long> {
     // --- MUDANÇA (AV2) ---
     // Necessário para o UserDetailsServiceImpl carregar o usuário pelo email
     Optional<Aluno> findByEmail(String email);
+
+
+    //Validação de duplicidade
+    boolean existsByCpf(String cpf);
 }
